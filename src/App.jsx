@@ -1,212 +1,157 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Pause, Heart, SkipForward, SkipBack, Volume2, Music, Sparkles } from 'lucide-react';
+import { Heart, Sparkles, Volume2, VolumeX, ArrowRight, Stars } from 'lucide-react';
 import './App.css';
 
-const songs = [
-  {
-    id: 1,
-    title: 'Саруул дулаан',
-    artist: 'Монгол уламжлал',
-    cover: 'https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=400&h=400&fit=crop',
-    color: '#ff7eb3',
-    url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'
-  },
-  {
-    id: 2,
-    title: 'Миний хайр',
-    artist: 'Энгийн хөгжим',
-    cover: 'https://images.unsplash.com/photo-1511556532299-8f662fc26c06?w=400&h=400&fit=crop',
-    color: '#ff758c',
-    url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3'
-  },
-  {
-    id: 3,
-    title: 'Гэрэлт цэнхэр',
-    artist: 'Аялгуу',
-    cover: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400&h=400&fit=crop',
-    color: '#8e9eab',
-    url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3'
-  },
-  {
-    id: 4,
-    title: 'Шөнийн од',
-    artist: 'Танхим',
-    cover: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=400&h=400&fit=crop',
-    color: '#b224ef',
-    url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3'
-  }
-];
-
 function App() {
-  const [currentSong, setCurrentSong] = useState(songs[0]);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [likedSongs, setLikedSongs] = useState(new Set());
-  const [showHearts, setShowHearts] = useState(false);
-  
+  const [step, setStep] = useState(0);
+  const [noPosition, setNoPosition] = useState({ x: 0, y: 0, absolute: false });
+  const [isMuted, setIsMuted] = useState(false);
   const audioRef = useRef(null);
 
-  useEffect(() => {
-    if (isPlaying) {
-      audioRef.current?.play();
-      setShowHearts(true);
-      const timer = setTimeout(() => setShowHearts(false), 2000);
-      return () => clearTimeout(timer);
-    } else {
-      audioRef.current?.pause();
-    }
-  }, [isPlaying, currentSong]);
-
-  const togglePlay = () => setIsPlaying(!isPlaying);
-
-  const handleTimeUpdate = () => {
-    const duration = audioRef.current?.duration;
-    const currentTime = audioRef.current?.currentTime;
-    if (duration) {
-      setProgress((currentTime / duration) * 100);
+  const startExperience = () => {
+    setStep(1);
+    // Play backround music
+    if (audioRef.current) {
+      audioRef.current.volume = 0.5;
+      audioRef.current.play().catch(e => console.log("Audio play failed", e));
     }
   };
 
-  const handleProgressClick = (e) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const percentage = x / rect.width;
-    const duration = audioRef.current?.duration;
-    if (duration) {
-      audioRef.current.currentTime = percentage * duration;
+  const nextStep = () => {
+    setStep(s => s + 1);
+  };
+
+  const handleNoHover = () => {
+    // Generate random coordinates inside the viewport
+    const maxX = window.innerWidth - 150;
+    const maxY = window.innerHeight - 80;
+    const x = Math.max(20, Math.random() * maxX);
+    const y = Math.max(20, Math.random() * maxY);
+    setNoPosition({ x, y, absolute: true });
+  };
+
+  const toggleMute = () => {
+    setIsMuted(!isMuted);
+    if (audioRef.current) {
+      audioRef.current.muted = !isMuted;
     }
-  };
-
-  const playSong = (song) => {
-    if (currentSong.id === song.id) {
-      togglePlay();
-    } else {
-      setCurrentSong(song);
-      setIsPlaying(true);
-      setProgress(0);
-    }
-  };
-
-  const nextSong = () => {
-    const currentIndex = songs.findIndex(s => s.id === currentSong.id);
-    const nextIndex = (currentIndex + 1) % songs.length;
-    setCurrentSong(songs[nextIndex]);
-    setIsPlaying(true);
-  };
-
-  const prevSong = () => {
-    const currentIndex = songs.findIndex(s => s.id === currentSong.id);
-    const prevIndex = (currentIndex - 1 + songs.length) % songs.length;
-    setCurrentSong(songs[prevIndex]);
-    setIsPlaying(true);
-  };
-
-  const toggleLike = (id, e) => {
-    e.stopPropagation();
-    const newLikes = new Set(likedSongs);
-    if (newLikes.has(id)) {
-      newLikes.delete(id);
-    } else {
-      newLikes.add(id);
-      const btn = e.currentTarget;
-      btn.style.transform = 'scale(1.2)';
-      setTimeout(() => btn.style.transform = 'scale(1)', 200);
-    }
-    setLikedSongs(newLikes);
   };
 
   return (
     <div className="app">
       <div className="bg-gradient" />
-      
-      {showHearts && (
-        <div className="floating-hearts">
-          {[...Array(6)].map((_, i) => (
-            <Heart key={i} className="floating-heart" style={{ left: `${20 + Math.random() * 60}%`, animationDelay: `${Math.random() * 0.5}s` }} />
-          ))}
-        </div>
-      )}
 
-      <header className="header">
-        <h1 className="logo">
-          <Music className="logo-icon" />
-          <span className="logo-text">Love Lan</span>
-        </h1>
-        <p className="tagline">Чамдаа зориулсан хайрын эгшиг <Sparkles size={16} /></p>
+      {/* Dynamic Background Stars */}
+      <div className="stars-container">
+        {[...Array(25)].map((_, i) => (
+          <div key={i} className="star" style={{
+            left: `${Math.random() * 100}%`,
+            top: `${Math.random() * 100}%`,
+            animationDelay: `${Math.random() * 4}s`,
+            animationDuration: `${3 + Math.random() * 3}s`
+          }} />
+        ))}
+      </div>
+
+      <header className="header-nav">
+        {step > 0 && (
+          <button onClick={toggleMute} className="icon-btn mute-btn">
+            {isMuted ? <VolumeX size={22} /> : <Volume2 size={22} />}
+          </button>
+        )}
       </header>
 
-      <main className="main">
-        <div className="content-wrapper">
-          <section className="player-section">
-            <div className={`album-art-container ${isPlaying ? 'playing' : ''}`}>
-              <div 
-                className="album-art"
-                style={{ backgroundImage: `url(${currentSong.cover})`, boxShadow: `0 20px 50px -10px ${currentSong.color}66` }}
-              >
-                <div className="album-center-hole" />
-              </div>
+      <main className="main-content">
+        <div className="glass-card">
+          {step === 0 && (
+            <div className="scene fade-in">
+              <h1>Сайн уу? 👋</h1>
+              <p>Чамайг ингээд ороод ирнэ гэж мэдэж байлаа...</p>
+              <button className="primary-btn mt-4" onClick={startExperience}>
+                Юу юм бэ? <ArrowRight size={20} />
+              </button>
             </div>
-            
-            <div className="now-playing-info">
-              <h2>{currentSong.title}</h2>
-              <p>{currentSong.artist}</p>
+          )}
+
+          {step === 1 && (
+            <div className="scene fade-in">
+              <h2>Тэгэхээр, чамд нэг зүйл хэлэх гэсэн юм... 🫣</h2>
+              <button className="primary-btn mt-6" onClick={nextStep}>
+                Аанхан, сонсож байна
+              </button>
             </div>
+          )}
 
-            <div className="controls-container">
-              <div className="progress-bar-container" onClick={handleProgressClick}>
-                <div className="progress-bar-bg">
-                  <div className="progress-bar-fill" style={{ width: `${progress}%`, background: currentSong.color }} />
-                </div>
+          {step === 2 && (
+            <div className="scene fade-in">
+              <h2>Чи ер нь их ядаргаатай хүн юмаа... 😤</h2>
+              <button className="primary-btn mt-6" onClick={nextStep}>
+                Яагаад ээ? 😳
+              </button>
+            </div>
+          )}
+
+          {step === 3 && (
+            <div className="scene fade-in">
+              <h2>Яах юү байх вэ дээ...</h2>
+              <p className="highlight-text">Өдөр шөнөгүй миний бодол дотор гүйгээд завгүй байх юм... 😉✨</p>
+              <div className="floating-heart-container">
+                <Heart className="beating-heart" fill="#ff4b72" color="#ff4b72" size={80} />
               </div>
+              <button className="primary-btn mt-6" onClick={nextStep}>
+                Хха, заза цаашаа 🤭
+              </button>
+            </div>
+          )}
 
-              <div className="main-controls">
-                <button className="control-btn" onClick={prevSong}><SkipBack /></button>
-                <button className="play-btn" onClick={togglePlay} style={{ backgroundColor: currentSong.color }}>
-                  {isPlaying ? <Pause fill="currentColor" /> : <Play fill="currentColor" className="play-icon-offset" />}
+          {step === 4 && (
+            <div className="scene fade-in">
+              <h2>За тоглосон юм аа... Гэхдээ жинхнээсээ нэг зүйл асуух гэсэн юм... 🥺</h2>
+              <button className="primary-btn mt-6" onClick={nextStep}>
+                За тэгээд юу юм?
+              </button>
+            </div>
+          )}
+
+          {step === 5 && (
+            <div className="scene fade-in question-scene">
+              <h2 className="mb-4">Энэ амралтын өдрөөр надтай хамт кофе ууж, гоё гадуур алхах уу? ☕️🤍</h2>
+              <div className="action-buttons">
+                <button className="yes-btn" onClick={nextStep}>
+                  Тэгье ээ! 🥰
                 </button>
-                <button className="control-btn" onClick={nextSong}><SkipForward /></button>
+                <button
+                  className="no-btn"
+                  onMouseEnter={handleNoHover}
+                  onClick={handleNoHover}
+                  style={
+                    noPosition.absolute
+                      ? { position: 'fixed', left: `${noPosition.x}px`, top: `${noPosition.y}px`, zIndex: 100 }
+                      : {}
+                  }
+                >
+                  Үгүй шд ссс
+                </button>
               </div>
             </div>
-          </section>
+          )}
 
-          <section className="playlist-section">
-            <div className="playlist-header">
-              <h3>Миний дурласан дуунууд</h3>
-              <Volume2 className="volume-icon" size={20} />
+          {step === 6 && (
+            <div className="scene fade-in success-scene">
+              <div className="success-icon-wrapper">
+                <Stars fill="#ff7eb3" color="#ff7eb3" size={80} className="spinning-stars" />
+              </div>
+              <h2>Еэе! Тохирлоо шүү! 🎉</h2>
+              <p className="mt-2">Би чам руу мессеж бичээд цагаа тохиролцъё... Хамтдаа гоё өдрийг өнгөрөөцгөөе! 💖</p>
             </div>
-            
-            <div className="playlist">
-              {songs.map((song) => (
-                <div
-                  key={song.id}
-                  className={`song-item ${currentSong.id === song.id ? 'active' : ''}`}
-                  onClick={() => playSong(song)}
-                >
-                  <div className="song-item-cover" style={{ backgroundImage: `url(${song.cover})` }}>
-                    {currentSong.id === song.id && isPlaying && <div className="playing-indicator" />}
-                  </div>
-                  <div className="song-item-info">
-                    <h4>{song.title}</h4>
-                    <p>{song.artist}</p>
-                  </div>
-                  <button 
-                    className={`like-btn ${likedSongs.has(song.id) ? 'liked' : ''}`}
-                    onClick={(e) => toggleLike(song.id, e)}
-                  >
-                    <Heart fill={likedSongs.has(song.id) ? "var(--heart-color)" : "none"} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </section>
+          )}
         </div>
       </main>
 
       <audio
         ref={audioRef}
-        src={currentSong.url}
-        onTimeUpdate={handleTimeUpdate}
-        onEnded={nextSong}
+        src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3"
+        loop
       />
     </div>
   );
